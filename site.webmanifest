@@ -1,0 +1,12 @@
+{
+  "name": "ZeroCost",
+  "short_name": "ZeroCost",
+  "description": "A curated index of genuinely free tools and resources.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F6F5F1",
+  "theme_color": "#F6F5F1",
+  "icons": [
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

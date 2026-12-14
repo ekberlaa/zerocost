@@ -934,7 +934,32 @@ const STORAGE_KEYS = {
   toolOverrides: 'zerocost_tool_overrides',
   siteSettings: 'zerocost_site_settings',
   adminCreds: 'zerocost_admin_creds',
-  theme: 'zerocost_theme'
+  theme: 'zerocost_theme',
+  adminToken: 'zerocost_admin_token'
+};
+
+const API = {
+  enabled: true,
+  token: loadJSON('zerocost_admin_token', ''),
+  async request(path, options = {}) {
+    const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
+    if (this.token) headers.Authorization = 'Bearer ' + this.token;
+    const res = await fetch(path, { ...options, headers });
+    const text = await res.text();
+    let data = null;
+    try { data = text ? JSON.parse(text) : null; } catch { data = { ok: false, error: text || 'Invalid server response' }; }
+    if (!res.ok || (data && data.ok === false)) {
+      const err = new Error((data && data.error) || ('Request failed (' + res.status + ')'));
+      err.status = res.status;
+      err.data = data;
+      throw err;
+    }
+    return data;
+  },
+  setToken(token) {
+    this.token = token || '';
+    saveJSON(STORAGE_KEYS.adminToken, this.token);
+  }
 };
 
 const DEFAULT_ADMIN_CREDENTIALS = { user: 'admin', pass: 'zerocost2026' };
@@ -1951,7 +1976,7 @@ function markFieldInvalid(inputId, invalid) {
   if (input) input.classList.toggle('has-error', invalid);
 }
 
-function handleSubmit(e) {
+async function handleSubmit(e) {
   e.preventDefault();
   clearSubmitErrors();
 
@@ -1982,6 +2007,30 @@ function handleSubmit(e) {
 
   if (!ok) return;
 
+  const payload = { name, url: normalizedUrl, summary, category, tierLabel, catch: catchText, noCC, openSource };
+
+  // Try real backend first
+  try {
+    const res = await API.request('/api/submissions', { method: 'POST', body: JSON.stringify(payload) });
+    document.getElementById('submitForm').reset();
+    clearSubmitErrors();
+    closeSubmitModal();
+    if (res && res.submission && res.submission.aiCheck && res.submission.aiCheck.status === 'blocked') {
+      showToast(`<strong>${escapeHTML(name)}</strong> was flagged by safety checks and held for admin review.`, 'coral');
+    } else {
+      showToast(`<strong>${escapeHTML(name)}</strong> submitted for review. It will be published after admin approval.`);
+    }
+    // refresh admin view if logged in
+    if (state.isAdmin && API.token) { syncAdminData().then(() => { renderAdminPanel(); updateAdminBadge(); }); }
+    return;
+  } catch (err) {
+    // Fall back to local demo mode if backend is unavailable
+    if (err && err.status && err.status !== 503) {
+      showToast(escapeHTML(err.message || 'Could not submit right now.'), 'coral');
+      return;
+    }
+  }
+
   const tool = {
     id: uniqueId(name),
     name: name,
@@ -2009,7 +2058,7 @@ function handleSubmit(e) {
   const aiCheck = runAICheck(tool);
   const submission = {
     id: 'sub_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
-    status: 'pending', // pending | approved | rejected
+    status: 'pending',
     submittedAt: new Date().toISOString(),
     tool: tool,
     aiCheck: aiCheck
@@ -2037,6 +2086,60 @@ function getRelatedSuggestions(category) {
 }
 
 /* ============================================
+   BACKEND SYNC
+   ============================================ */
+async function syncPublicData() {
+  try {
+    const data = await API.request('/api/data', { method: 'GET' });
+    if (data && data.ok) {
+      if (Array.isArray(data.customTools)) state.customTools = data.customTools;
+      if (Array.isArray(data.hiddenToolIds)) state.hiddenToolIds = data.hiddenToolIds;
+      if (Array.isArray(data.featuredToolIds)) state.featuredToolIds = data.featuredToolIds;
+      if (data.toolOverrides && typeof data.toolOverrides === 'object') state.toolOverrides = data.toolOverrides;
+      if (data.siteSettings && typeof data.siteSettings === 'object') state.siteSettings = { ...state.siteSettings, ...data.siteSettings };
+      persistCustomTools(); persistHiddenTools(); persistFeaturedTools(); persistToolOverrides(); persistSiteSettings();
+      return true;
+    }
+  } catch (e) {
+    // No backend available — keep local data.
+  }
+  return false;
+}
+
+async function syncAdminData() {
+  if (!API.token) return false;
+  try {
+    const data = await API.request('/api/admin?action=state', { method: 'GET' });
+    if (data && data.ok) {
+      state.customTools = Array.isArray(data.customTools) ? data.customTools : state.customTools;
+      state.pendingSubmissions = Array.isArray(data.pendingSubmissions) ? data.pendingSubmissions : state.pendingSubmissions;
+      state.moderationLog = Array.isArray(data.moderationLog) ? data.moderationLog : state.moderationLog;
+      state.hiddenToolIds = Array.isArray(data.hiddenToolIds) ? data.hiddenToolIds : state.hiddenToolIds;
+      state.featuredToolIds = Array.isArray(data.featuredToolIds) ? data.featuredToolIds : state.featuredToolIds;
+      state.toolOverrides = data.toolOverrides || state.toolOverrides;
+      state.siteSettings = data.siteSettings ? { ...state.siteSettings, ...data.siteSettings } : state.siteSettings;
+      persistCustomTools(); persistPending(); persistModerationLog(); persistHiddenTools(); persistFeaturedTools(); persistToolOverrides(); persistSiteSettings();
+      return true;
+    }
+  } catch (e) {
+    if (e.status === 401) { API.setToken(''); state.isAdmin = false; persistAdminSession(); }
+  }
+  return false;
+}
+
+async function adminApi(action, body = {}) {
+  if (!API.token) return { ok: false, local: true };
+  const res = await API.request('/api/admin?action=' + encodeURIComponent(action), {
+    method: 'POST',
+    body: JSON.stringify(body)
+  });
+  await syncAdminData();
+  renderAdminPanel();
+  render();
+  return res;
+}
+
+/* ============================================
    ADMIN
    ============================================ */
 function openAdminLogin() {
@@ -2057,12 +2160,17 @@ function closeAdminLogin() {
   if (!isAnyModalOpen()) document.body.classList.remove('modal-open');
 }
 
-function openAdminPanel() {
+async function openAdminPanel() {
   renderAdminPanel();
   const overlay = document.getElementById('adminPanelOverlay');
   if (!overlay) return;
   overlay.classList.add('is-open');
   document.body.classList.add('modal-open');
+  if (API.token) {
+    await syncAdminData();
+    renderAdminPanel();
+    updateAdminBadge();
+  }
 }
 
 function closeAdminPanel() {
@@ -2072,18 +2180,42 @@ function closeAdminPanel() {
   if (!isAnyModalOpen()) document.body.classList.remove('modal-open');
 }
 
-function handleAdminLogin(e) {
+async function handleAdminLogin(e) {
   e.preventDefault();
   const user = (document.getElementById('adminUser').value || '').trim();
   const pass = (document.getElementById('adminPass').value || '').trim();
   const err = document.getElementById('err-admin-login');
+
+  // Try real backend auth first
+  try {
+    const res = await API.request('/api/admin?action=login', { method: 'POST', body: JSON.stringify({ username: user, password: pass }) });
+    if (res && res.ok && res.token) {
+      API.setToken(res.token);
+      state.isAdmin = true;
+      persistAdminSession();
+      if (err) { err.textContent = ''; err.classList.remove('is-visible'); }
+      closeAdminLogin();
+      await syncAdminData();
+      openAdminPanel();
+      showToast('<strong>Admin mode</strong> enabled (server).');
+      return;
+    }
+  } catch (apiErr) {
+    // If server explicitly rejected creds, show error
+    if (apiErr && apiErr.status === 401) {
+      if (err) { err.textContent = 'Incorrect username or password.'; err.classList.add('is-visible'); }
+      return;
+    }
+    // Otherwise fall through to local demo auth
+  }
+
   if (user === ADMIN_CREDENTIALS.user && pass === ADMIN_CREDENTIALS.pass) {
     state.isAdmin = true;
     persistAdminSession();
     if (err) { err.textContent = ''; err.classList.remove('is-visible'); }
     closeAdminLogin();
     openAdminPanel();
-    showToast('<strong>Admin mode</strong> enabled. You can review submissions now.');
+    showToast('<strong>Admin mode</strong> enabled (local demo).');
   } else {
     if (err) { err.textContent = 'Incorrect username or password.'; err.classList.add('is-visible'); }
   }
@@ -2091,6 +2223,7 @@ function handleAdminLogin(e) {
 
 function adminLogout() {
   state.isAdmin = false;
+  API.setToken('');
   persistAdminSession();
   closeAdminPanel();
   showToast('Signed out of admin mode.');
@@ -2339,14 +2472,25 @@ function renderAdminSettings() {
 function openAdminAddTool(mode, toolId) {
   const editing = mode === 'edit' && toolId;
   const tool = editing ? getToolById(toolId, true) : null;
-  const isOverride = editing && tool ? !state.customTools.some(t => t.id === tool.id) : false;
 
   showAdminForm({
     title: editing ? 'Edit listing' : 'Add a tool',
     submitLabel: editing ? 'Save changes' : 'Publish tool',
     values: tool || {},
-    onSubmit: (values) => {
+    onSubmit: async (values) => {
       const built = { ...values };
+      if (API.token) {
+        try {
+          if (editing) await adminApi('edit-tool', { id: toolId, tool: built });
+          else await adminApi('add-tool', { tool: built });
+          closeAdminForm();
+          showToast(editing ? `<strong>${escapeHTML(built.name || toolId)}</strong> updated.` : `<strong>${escapeHTML(built.name)}</strong> published to the index.`);
+          return;
+        } catch (e) {
+          showToast(escapeHTML(e.message || 'Save failed.'), 'coral');
+          return;
+        }
+      }
       if (editing) {
         if (state.customTools.some(t => t.id === toolId)) {
           const idx = state.customTools.findIndex(t => t.id === toolId);
@@ -2389,7 +2533,18 @@ function openAdminEditSubmission(subId) {
     title: 'Edit submission',
     submitLabel: 'Save & keep pending',
     values: sub.tool,
-    onSubmit: (values) => {
+    onSubmit: async (values) => {
+      if (API.token) {
+        try {
+          await adminApi('edit-submission', { id: subId, tool: values });
+          closeAdminForm();
+          showToast('Submission updated and re-checked by AI.');
+          return;
+        } catch (e) {
+          showToast(escapeHTML(e.message || 'Update failed.'), 'coral');
+          return;
+        }
+      }
       sub.tool = { ...sub.tool, ...values };
       sub.aiCheck = runAICheck(sub.tool);
       persistPending();
@@ -2464,7 +2619,7 @@ function showAdminForm({ title, submitLabel, values, onSubmit }) {
   overlay.classList.add('is-open');
   document.body.classList.add('modal-open');
   const form = document.getElementById('adminForm');
-  form.addEventListener('submit', (e) => {
+  form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const values = {
       name: document.getElementById('afName').value.trim(),
@@ -2481,7 +2636,7 @@ function showAdminForm({ title, submitLabel, values, onSubmit }) {
       showToast('Please fill in name, URL, summary, and catch.', 'coral');
       return;
     }
-    onSubmit(values);
+    await onSubmit(values);
   });
   document.getElementById('adminFormCancelBtn').addEventListener('click', closeAdminForm);
 }
@@ -2493,13 +2648,23 @@ function closeAdminForm() {
   if (!isAnyModalOpen()) document.body.classList.remove('modal-open');
 }
 
-function approveSubmission(subId) {
+async function approveSubmission(subId) {
   const sub = state.pendingSubmissions.find(s => s.id === subId);
   if (!sub || sub.status !== 'pending') return;
   const ai = sub.aiCheck || runAICheck(sub.tool);
   if (ai.status === 'blocked') {
     showToast('This submission is blocked by policy and cannot be published.', 'coral');
     return;
+  }
+  if (API.token) {
+    try {
+      await adminApi('approve', { id: subId });
+      showToast(`<strong>${escapeHTML(sub.tool.name)}</strong> approved and published.`);
+      return;
+    } catch (e) {
+      showToast(escapeHTML(e.message || 'Approve failed.'), 'coral');
+      return;
+    }
   }
   sub.status = 'approved';
   sub.reviewedAt = new Date().toISOString();
@@ -2512,9 +2677,19 @@ function approveSubmission(subId) {
   showToast(`<strong>${escapeHTML(sub.tool.name)}</strong> approved and published.`);
 }
 
-function rejectSubmission(subId) {
+async function rejectSubmission(subId) {
   const sub = state.pendingSubmissions.find(s => s.id === subId);
   if (!sub || sub.status !== 'pending') return;
+  if (API.token) {
+    try {
+      await adminApi('reject', { id: subId });
+      showToast(`<strong>${escapeHTML(sub.tool.name)}</strong> was rejected.`, 'coral');
+      return;
+    } catch (e) {
+      showToast(escapeHTML(e.message || 'Reject failed.'), 'coral');
+      return;
+    }
+  }
   sub.status = 'rejected';
   sub.reviewedAt = new Date().toISOString();
   adminLog('rejected', sub.tool.name);
@@ -2530,7 +2705,11 @@ function deleteTool(toolId) {
     title: `Delete "${tool.name}"?`,
     message: 'This removes it from the public index. Custom tools are deleted permanently; built-in tools are hidden.',
     okLabel: 'Delete listing',
-    onConfirm: () => {
+    onConfirm: async () => {
+      if (API.token) {
+        try { await adminApi('delete-tool', { id: toolId }); showToast(`<strong>${escapeHTML(tool.name)}</strong> removed from the index.`, 'coral'); return; }
+        catch (e) { showToast(escapeHTML(e.message || 'Delete failed.'), 'coral'); return; }
+      }
       const customIdx = state.customTools.findIndex(t => t.id === toolId);
       if (customIdx >= 0) {
         state.customTools.splice(customIdx, 1);
@@ -2547,9 +2726,12 @@ function deleteTool(toolId) {
   });
 }
 
-function toggleHiddenTool(toolId) {
+async function toggleHiddenTool(toolId) {
   const tool = getToolById(toolId, true);
   if (!tool) return;
+  if (API.token) {
+    try { await adminApi('toggle-hidden', { id: toolId }); return; } catch (e) { showToast(escapeHTML(e.message||'Failed.'),'coral'); return; }
+  }
   if (isHiddenTool(toolId)) {
     state.hiddenToolIds = state.hiddenToolIds.filter(id => id !== toolId);
     adminLog('shown', tool.name);
@@ -2564,9 +2746,12 @@ function toggleHiddenTool(toolId) {
   render();
 }
 
-function toggleFeaturedTool(toolId) {
+async function toggleFeaturedTool(toolId) {
   const tool = getToolById(toolId, true);
   if (!tool) return;
+  if (API.token) {
+    try { await adminApi('toggle-featured', { id: toolId }); return; } catch (e) { showToast(escapeHTML(e.message||'Failed.'),'coral'); return; }
+  }
   if (isFeatured(toolId)) {
     state.featuredToolIds = state.featuredToolIds.filter(id => id !== toolId);
     adminLog('unfeatured', tool.name);
@@ -2581,18 +2766,23 @@ function toggleFeaturedTool(toolId) {
   render();
 }
 
-function saveAdminSettings() {
+async function saveAdminSettings() {
   const announcement = document.getElementById('adminAnnouncement');
   const spotlightEnabled = document.getElementById('adminSpotlightEnabled');
   const spotlightTitle = document.getElementById('adminSpotlightTitle');
   const spotlightText = document.getElementById('adminSpotlightText');
-  state.siteSettings = {
+  const next = {
     ...state.siteSettings,
     announcement: announcement ? announcement.value.trim() : state.siteSettings.announcement,
     spotlightEnabled: spotlightEnabled ? spotlightEnabled.checked : state.siteSettings.spotlightEnabled,
     spotlightTitle: spotlightTitle ? spotlightTitle.value.trim() : state.siteSettings.spotlightTitle,
     spotlightText: spotlightText ? spotlightText.value.trim() : state.siteSettings.spotlightText
   };
+  if (API.token) {
+    try { await adminApi('settings', { settings: next }); applySiteSettings(); showToast('Site settings saved.'); return; }
+    catch (e) { showToast(escapeHTML(e.message||'Save failed.'),'coral'); return; }
+  }
+  state.siteSettings = next;
   persistSiteSettings();
   applySiteSettings();
   adminLog('settings updated', 'Site settings');
@@ -2653,6 +2843,10 @@ function importAdminData() {
         if (Array.isArray(data.featuredToolIds)) state.featuredToolIds = data.featuredToolIds;
         if (data.toolOverrides && typeof data.toolOverrides === 'object') state.toolOverrides = data.toolOverrides;
         if (data.siteSettings && typeof data.siteSettings === 'object') state.siteSettings = { ...state.siteSettings, ...data.siteSettings };
+        if (API.token) {
+          adminApi('import', { data }).then(() => { applySiteSettings(); showToast('Imported admin data to server.'); }).catch((e) => showToast(escapeHTML(e.message||'Import failed.'), 'coral'));
+          return;
+        }
         persistCustomTools(); persistPending(); persistModerationLog(); persistHiddenTools(); persistFeaturedTools(); persistToolOverrides(); persistSiteSettings();
         adminLog('data imported', 'JSON backup');
         applySiteSettings();
@@ -2673,7 +2867,11 @@ function resetLocalData() {
     title: 'Reset local admin data?',
     message: 'This clears pending submissions, listings, activity, settings, and hidden/featured flags stored in this browser. Built-in tools remain.',
     okLabel: 'Reset data',
-    onConfirm: () => {
+    onConfirm: async () => {
+      if (API.token) {
+        try { await adminApi('reset', {}); applySiteSettings(); showToast('Server data reset.'); return; }
+        catch (e) { showToast(escapeHTML(e.message||'Reset failed.'),'coral'); return; }
+      }
       state.customTools = [];
       state.pendingSubmissions = [];
       state.moderationLog = [];
@@ -3038,11 +3236,12 @@ function bindEvents() {
 
   const confirmOkBtn = document.getElementById('confirmOkBtn');
   if (confirmOkBtn) {
-    confirmOkBtn.addEventListener('click', () => {
-      if (typeof state.confirmAction === 'function') {
-        state.confirmAction();
-      }
+    confirmOkBtn.addEventListener('click', async () => {
+      const action = state.confirmAction;
       closeConfirmModal();
+      if (typeof action === 'function') {
+        await action();
+      }
     });
   }
 
@@ -3141,6 +3340,16 @@ function init() {
 
   // Set initial nav state
   switchView('all', { silent: true });
+
+  // Sync from real backend (if configured)
+  syncPublicData().then((ok) => {
+    if (ok) { applySiteSettings(); render(); }
+  });
+  if (state.isAdmin && API.token) {
+    syncAdminData().then((ok) => { if (ok) { applySiteSettings(); render(); renderAdminPanel(); updateAdminBadge(); } });
+  } else if (state.isAdmin && !API.token) {
+    // legacy local admin session without token; keep local but try to refresh public data
+  }
 }
 
 if (document.readyState === 'loading') {
