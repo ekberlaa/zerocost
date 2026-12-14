@@ -933,7 +933,8 @@ const STORAGE_KEYS = {
   featuredTools: 'zerocost_featured_tools',
   toolOverrides: 'zerocost_tool_overrides',
   siteSettings: 'zerocost_site_settings',
-  adminCreds: 'zerocost_admin_creds'
+  adminCreds: 'zerocost_admin_creds',
+  theme: 'zerocost_theme'
 };
 
 const DEFAULT_ADMIN_CREDENTIALS = { user: 'admin', pass: 'zerocost2026' };
@@ -945,6 +946,12 @@ const DEFAULT_SITE_SETTINGS = {
   spotlightTitle: 'Free Apps & Games — legal sources only',
   spotlightText: "Find genuinely free, useful apps and legal free-to-play/open-source games. We don’t list pirated software, cracks, or torrent downloads — only safe, legitimate sources."
 };
+
+function getPreferredTheme() {
+  const saved = loadJSON(STORAGE_KEYS.theme, null);
+  if (saved === 'dark' || saved === 'light') return saved;
+  return (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+}
 
 const state = {
   query: '',
@@ -965,6 +972,7 @@ const state = {
   siteSettings: { ...DEFAULT_SITE_SETTINGS, ...(loadJSON(STORAGE_KEYS.siteSettings, {}) || {}) },
   isAdmin: loadJSON(STORAGE_KEYS.adminSession, false) === true,
   adminTab: 'queue', // queue | listings | add | activity | settings
+  theme: getPreferredTheme(),
   drawerToolId: null,
   confirmAction: null
 };
@@ -1002,6 +1010,40 @@ function persistFeaturedTools() { saveJSON(STORAGE_KEYS.featuredTools, state.fea
 function persistToolOverrides() { saveJSON(STORAGE_KEYS.toolOverrides, state.toolOverrides); }
 function persistSiteSettings() { saveJSON(STORAGE_KEYS.siteSettings, state.siteSettings); }
 function persistAdminCreds() { saveJSON(STORAGE_KEYS.adminCreds, ADMIN_CREDENTIALS); }
+function persistTheme() { saveJSON(STORAGE_KEYS.theme, state.theme); }
+
+function applyTheme(theme, options = {}) {
+  const next = theme === 'dark' ? 'dark' : 'light';
+  state.theme = next;
+  const root = document.documentElement;
+  const animate = options.animate && !prefersReducedMotion();
+  if (animate) {
+    root.classList.add('theme-transition');
+    window.setTimeout(() => root.classList.remove('theme-transition'), 320);
+  }
+  root.setAttribute('data-theme', next);
+
+  const btn = document.getElementById('themeToggleBtn');
+  const isDark = next === 'dark';
+  const label = isDark ? 'Switch to light mode' : 'Switch to dark mode';
+  if (btn) {
+    btn.setAttribute('aria-label', label);
+    btn.setAttribute('title', label);
+    btn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+  }
+  const mobileLabel = document.getElementById('mobileThemeLabel');
+  if (mobileLabel) mobileLabel.textContent = isDark ? 'Light mode' : 'Dark mode';
+
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', isDark ? '#121312' : '#F6F5F1');
+}
+
+function toggleTheme() {
+  const next = state.theme === 'dark' ? 'light' : 'dark';
+  applyTheme(next, { animate: true });
+  persistTheme();
+  showToast(next === 'dark' ? 'Dark mode on.' : 'Light mode on.');
+}
 
 /* ============================================
    MODERATION / AI CHECK
@@ -2661,6 +2703,12 @@ function applySiteSettings() {
    EVENT WIRING
    ============================================ */
 function bindEvents() {
+  // Theme
+  const themeToggleBtn = document.getElementById('themeToggleBtn');
+  if (themeToggleBtn) themeToggleBtn.addEventListener('click', toggleTheme);
+  const mobileThemeBtn = document.getElementById('mobileThemeBtn');
+  if (mobileThemeBtn) mobileThemeBtn.addEventListener('click', () => { toggleTheme(); closeMobileNav(); });
+
   // Search
   const searchInput = document.getElementById('searchInput');
   if (searchInput) {
@@ -3085,6 +3133,7 @@ function init() {
   state.moderationLog = Array.isArray(state.moderationLog) ? state.moderationLog : [];
 
   bindEvents();
+  applyTheme(state.theme);
   applySiteSettings();
   render();
   updateAdminBadge();
