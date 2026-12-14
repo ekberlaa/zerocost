@@ -1,8 +1,16 @@
-import { put, list } from '@vercel/blob';
-import { readFile, writeFile } from 'fs/promises';
+import { readFile, writeFile, mkdir } from 'fs/promises';
+import path from 'path';
+
+let _blob = null;
+async function getBlob() {
+  if (_blob) return _blob;
+  _blob = await import('@vercel/blob');
+  return _blob;
+}
 
 const BLOB_NAME = 'zerocost-data.json';
 const TMP_FILE = '/tmp/zerocost-data.json';
+const LOCAL_FILE = process.env.DATA_FILE || path.join(process.cwd(), '.data', 'zerocost-data.json');
 
 const DEFAULT_DATA = {
   customTools: [],
@@ -28,6 +36,7 @@ function hasBlob() {
 export async function readData() {
   if (hasBlob()) {
     try {
+      const { list } = await getBlob();
       const { blobs } = await list({ prefix: BLOB_NAME, limit: 1, token: process.env.BLOB_READ_WRITE_TOKEN });
       const blob = blobs.find(b => b.pathname === BLOB_NAME);
       if (!blob) return { ...DEFAULT_DATA, _storage: 'blob' };
@@ -40,16 +49,17 @@ export async function readData() {
     }
   }
 
-  // Fallback: /tmp (warm instance) then memory. Works, but not durable across cold starts.
-  try {
-    const raw = await readFile(TMP_FILE, 'utf8');
-    const data = JSON.parse(raw);
-    memoryData = { ...DEFAULT_DATA, ...data };
-    return { ...memoryData, _storage: 'tmp' };
-  } catch {
-    if (memoryData) return { ...memoryData, _storage: 'memory' };
-    return { ...DEFAULT_DATA, _storage: 'memory' };
+  // Fallback: local file (persistent on normal Node hosts), then /tmp, then memory.
+  for (const file of [LOCAL_FILE, TMP_FILE]) {
+    try {
+      const raw = await readFile(file, 'utf8');
+      const data = JSON.parse(raw);
+      memoryData = { ...DEFAULT_DATA, ...data };
+      return { ...memoryData, _storage: file === LOCAL_FILE ? 'file' : 'tmp' };
+    } catch {}
   }
+  if (memoryData) return { ...memoryData, _storage: 'memory' };
+  return { ...DEFAULT_DATA, _storage: 'memory' };
 }
 
 export async function writeData(data) {
@@ -58,6 +68,7 @@ export async function writeData(data) {
   delete clean._error;
 
   if (hasBlob()) {
+    const { put } = await getBlob();
     await put(BLOB_NAME, JSON.stringify(clean), {
       access: 'public',
       addRandomSuffix: false,
@@ -69,6 +80,12 @@ export async function writeData(data) {
   }
 
   memoryData = clean;
+  // Try persistent local file first (works on ITC-HOST/normal Node), then /tmp.
+  try {
+    await mkdir(path.dirname(LOCAL_FILE), { recursive: true });
+    await writeFile(LOCAL_FILE, JSON.stringify(clean), 'utf8');
+    return clean;
+  } catch {}
   try {
     await writeFile(TMP_FILE, JSON.stringify(clean), 'utf8');
   } catch {
