@@ -1,6 +1,8 @@
 import { put, list } from '@vercel/blob';
+import { readFile, writeFile } from 'fs/promises';
 
 const BLOB_NAME = 'zerocost-data.json';
+const TMP_FILE = '/tmp/zerocost-data.json';
 
 const DEFAULT_DATA = {
   customTools: [],
@@ -17,41 +19,61 @@ const DEFAULT_DATA = {
   }
 };
 
+let memoryData = null;
+
 function hasBlob() {
   return !!process.env.BLOB_READ_WRITE_TOKEN;
 }
 
 export async function readData() {
-  if (!hasBlob()) return { ...DEFAULT_DATA, _storage: 'none' };
+  if (hasBlob()) {
+    try {
+      const { blobs } = await list({ prefix: BLOB_NAME, limit: 1, token: process.env.BLOB_READ_WRITE_TOKEN });
+      const blob = blobs.find(b => b.pathname === BLOB_NAME);
+      if (!blob) return { ...DEFAULT_DATA, _storage: 'blob' };
+      const res = await fetch(blob.url, { cache: 'no-store' });
+      if (!res.ok) return { ...DEFAULT_DATA, _storage: 'blob' };
+      const data = await res.json();
+      return { ...DEFAULT_DATA, ...data, _storage: 'blob' };
+    } catch (e) {
+      return { ...DEFAULT_DATA, _storage: 'blob', _error: String(e.message || e) };
+    }
+  }
+
+  // Fallback: /tmp (warm instance) then memory. Works, but not durable across cold starts.
   try {
-    const { blobs } = await list({ prefix: BLOB_NAME, limit: 1, token: process.env.BLOB_READ_WRITE_TOKEN });
-    const blob = blobs.find(b => b.pathname === BLOB_NAME);
-    if (!blob) return { ...DEFAULT_DATA, _storage: 'blob' };
-    const res = await fetch(blob.url, { cache: 'no-store' });
-    if (!res.ok) return { ...DEFAULT_DATA, _storage: 'blob' };
-    const data = await res.json();
-    return { ...DEFAULT_DATA, ...data, _storage: 'blob' };
-  } catch (e) {
-    return { ...DEFAULT_DATA, _storage: 'blob', _error: String(e.message || e) };
+    const raw = await readFile(TMP_FILE, 'utf8');
+    const data = JSON.parse(raw);
+    memoryData = { ...DEFAULT_DATA, ...data };
+    return { ...memoryData, _storage: 'tmp' };
+  } catch {
+    if (memoryData) return { ...memoryData, _storage: 'memory' };
+    return { ...DEFAULT_DATA, _storage: 'memory' };
   }
 }
 
 export async function writeData(data) {
-  if (!hasBlob()) {
-    const err = new Error('Storage not configured. Add Vercel Blob (BLOB_READ_WRITE_TOKEN).');
-    err.statusCode = 503;
-    throw err;
-  }
   const clean = { ...DEFAULT_DATA, ...data };
   delete clean._storage;
   delete clean._error;
-  await put(BLOB_NAME, JSON.stringify(clean), {
-    access: 'public',
-    addRandomSuffix: false,
-    allowOverwrite: true,
-    contentType: 'application/json',
-    token: process.env.BLOB_READ_WRITE_TOKEN
-  });
+
+  if (hasBlob()) {
+    await put(BLOB_NAME, JSON.stringify(clean), {
+      access: 'public',
+      addRandomSuffix: false,
+      allowOverwrite: true,
+      contentType: 'application/json',
+      token: process.env.BLOB_READ_WRITE_TOKEN
+    });
+    return clean;
+  }
+
+  memoryData = clean;
+  try {
+    await writeFile(TMP_FILE, JSON.stringify(clean), 'utf8');
+  } catch {
+    // memory-only fallback
+  }
   return clean;
 }
 
