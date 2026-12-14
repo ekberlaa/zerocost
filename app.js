@@ -933,7 +933,6 @@ const STORAGE_KEYS = {
   featuredTools: 'zerocost_featured_tools',
   toolOverrides: 'zerocost_tool_overrides',
   siteSettings: 'zerocost_site_settings',
-  adminCreds: 'zerocost_admin_creds',
   theme: 'zerocost_theme',
   adminToken: 'zerocost_admin_token'
 };
@@ -962,8 +961,7 @@ const API = {
   }
 };
 
-const DEFAULT_ADMIN_CREDENTIALS = { user: 'admin', pass: 'zerocost2026' };
-const ADMIN_CREDENTIALS = loadJSON(STORAGE_KEYS.adminCreds, DEFAULT_ADMIN_CREDENTIALS);
+// Admin auth is handled by the server (/api/admin). No password is stored in frontend code.
 
 const DEFAULT_SITE_SETTINGS = {
   announcement: 'THE FREE INTERNET INDEX',
@@ -1034,7 +1032,6 @@ function persistHiddenTools() { saveJSON(STORAGE_KEYS.hiddenTools, state.hiddenT
 function persistFeaturedTools() { saveJSON(STORAGE_KEYS.featuredTools, state.featuredToolIds); }
 function persistToolOverrides() { saveJSON(STORAGE_KEYS.toolOverrides, state.toolOverrides); }
 function persistSiteSettings() { saveJSON(STORAGE_KEYS.siteSettings, state.siteSettings); }
-function persistAdminCreds() { saveJSON(STORAGE_KEYS.adminCreds, ADMIN_CREDENTIALS); }
 function persistTheme() { saveJSON(STORAGE_KEYS.theme, state.theme); }
 
 function applyTheme(theme, options = {}) {
@@ -2185,8 +2182,9 @@ async function handleAdminLogin(e) {
   const user = (document.getElementById('adminUser').value || '').trim();
   const pass = (document.getElementById('adminPass').value || '').trim();
   const err = document.getElementById('err-admin-login');
+  const submitBtn = e.target.querySelector('button[type="submit"]');
 
-  // Try real backend auth first
+  if (submitBtn) submitBtn.disabled = true;
   try {
     const res = await API.request('/api/admin?action=login', { method: 'POST', body: JSON.stringify({ username: user, password: pass }) });
     if (res && res.ok && res.token) {
@@ -2197,27 +2195,18 @@ async function handleAdminLogin(e) {
       closeAdminLogin();
       await syncAdminData();
       openAdminPanel();
-      showToast('<strong>Admin mode</strong> enabled (server).');
+      showToast('<strong>Admin mode</strong> enabled.');
       return;
     }
+    if (err) { err.textContent = 'Incorrect username or password.'; err.classList.add('is-visible'); }
   } catch (apiErr) {
-    // If server explicitly rejected creds, show error
     if (apiErr && apiErr.status === 401) {
       if (err) { err.textContent = 'Incorrect username or password.'; err.classList.add('is-visible'); }
-      return;
+    } else {
+      if (err) { err.textContent = 'Could not reach the server. Try again.'; err.classList.add('is-visible'); }
     }
-    // Otherwise fall through to local demo auth
-  }
-
-  if (user === ADMIN_CREDENTIALS.user && pass === ADMIN_CREDENTIALS.pass) {
-    state.isAdmin = true;
-    persistAdminSession();
-    if (err) { err.textContent = ''; err.classList.remove('is-visible'); }
-    closeAdminLogin();
-    openAdminPanel();
-    showToast('<strong>Admin mode</strong> enabled (local demo).');
-  } else {
-    if (err) { err.textContent = 'Incorrect username or password.'; err.classList.add('is-visible'); }
+  } finally {
+    if (submitBtn) submitBtn.disabled = false;
   }
 }
 
@@ -2440,20 +2429,8 @@ function renderAdminSettings() {
       </div>
 
       <div class="admin-settings-section">
-        <p class="admin-section-title">Admin password</p>
-        <div class="form-grid">
-          <div class="field">
-            <label class="field-label" for="adminNewUser">Username</label>
-            <input type="text" id="adminNewUser" class="field-input" value="${escapeHTML(ADMIN_CREDENTIALS.user)}">
-          </div>
-          <div class="field">
-            <label class="field-label" for="adminNewPass">New password</label>
-            <input type="password" id="adminNewPass" class="field-input" placeholder="Leave blank to keep current">
-          </div>
-        </div>
-        <div class="admin-settings-actions">
-          <button class="btn-ghost" data-admin-action="save-creds">Update credentials</button>
-        </div>
+        <p class="admin-section-title">Admin security</p>
+        <p class="admin-section-sub" style="margin-bottom:0;">Admin login is protected server-side. To change the password, update the <code>ADMIN_PASSWORD</code> environment variable in your Vercel project settings and redeploy.</p>
       </div>
 
       <div class="admin-settings-section admin-danger-zone">
@@ -2790,17 +2767,6 @@ async function saveAdminSettings() {
   showToast('Site settings saved.');
 }
 
-function saveAdminCreds() {
-  const user = document.getElementById('adminNewUser');
-  const pass = document.getElementById('adminNewPass');
-  if (user && user.value.trim()) ADMIN_CREDENTIALS.user = user.value.trim();
-  if (pass && pass.value.trim()) ADMIN_CREDENTIALS.pass = pass.value.trim();
-  persistAdminCreds();
-  if (pass) pass.value = '';
-  adminLog('credentials updated', 'Admin account');
-  renderAdminPanel();
-  showToast('Admin credentials updated locally.');
-}
 
 function exportAdminData() {
   const data = {
@@ -3170,7 +3136,6 @@ function bindEvents() {
       case 'edit-tool': openAdminAddTool('edit', toolId); break;
       case 'delete-tool': deleteTool(toolId); break;
       case 'save-settings': saveAdminSettings(); break;
-      case 'save-creds': saveAdminCreds(); break;
       case 'export': exportAdminData(); break;
       case 'import': importAdminData(); break;
       case 'reset-local': resetLocalData(); break;
@@ -3346,9 +3311,11 @@ function init() {
     if (ok) { applySiteSettings(); render(); }
   });
   if (state.isAdmin && API.token) {
-    syncAdminData().then((ok) => { if (ok) { applySiteSettings(); render(); renderAdminPanel(); updateAdminBadge(); } });
+    syncAdminData().then((ok) => { if (ok) { applySiteSettings(); render(); renderAdminPanel(); updateAdminBadge(); } else { state.isAdmin = false; persistAdminSession(); renderAdminPanel(); } });
   } else if (state.isAdmin && !API.token) {
-    // legacy local admin session without token; keep local but try to refresh public data
+    // Old local-only session is no longer trusted.
+    state.isAdmin = false;
+    persistAdminSession();
   }
 }
 
