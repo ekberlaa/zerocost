@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="ZeroCost — a curated editorial index of the best 100% free tools, open-source software, and no-credit-card resources on the internet.">
+  <title>ZeroCost — The Free Internet, Curated.</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Ambient grain/texture overlay -->
+  <div class="grain" aria-hidden="true"></div>
+
+  <!-- Top announcement bar -->
+  <div class="topbar">
+    <div class="topbar-inner">
+      <span class="topbar-left">
+        <span class="topbar-dot"></span>
+        <span class="topbar-label">THE FREE INTERNET INDEX</span>
+      </span>
+      <span class="topbar-right">
+        <span id="topbarCount">26</span> tools indexed &middot; $0 required
+      </span>
+    </div>
+  </div>
+
+  <!-- Header / Masthead -->
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand-row">
+        <a class="brand" href="#" data-nav="all" aria-label="ZeroCost home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="1" y="1" width="30" height="30" rx="2" stroke="currentColor" stroke-width="2"/>
+              <path d="M10 10H22L10 22H22" stroke="currentColor" stroke-width="2.2" stroke-linecap="square"/>
+              <circle cx="22.5" cy="9.5" r="2.5" fill="var(--lime)"/>
+            </svg>
+          </span>
+          <span class="brand-name">Zero<span class="brand-accent">Cost</span></span>
+        </a>
+
+        <div class="header-actions">
+          <button class="btn-ghost header-saved-btn" id="savedNavBtn" data-nav="saved" aria-label="View saved tools">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
+            </svg>
+            <span class="header-saved-label">Saved</span>
+            <span class="saved-count-badge" id="savedCountBadge">0</span>
+          </button>
+          <button class="btn-ghost admin-trigger-btn" id="adminOpenBtn" aria-label="Open admin panel" title="Admin">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path d="M12 2l7 3v5c0 5-3 7.5-7 9-4-1.5-7-4-7-9V5l7-3z"/>
+              <path d="M9 12l2 2 4-5"/>
+            </svg>
+            <span class="admin-trigger-label">Admin</span>
+            <span class="admin-pending-badge" id="adminPendingBadge">0</span>
+          </button>
+          <button class="btn-primary" id="openSubmitBtn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path d="M12 5v14M5 12h14"/>
+            </svg>
+            <span>Submit a find</span>
+          </button>
+          <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="mobileNav">
+            <span></span><span></span>
+          </button>
+        </div>
+      </div>
+
+      <div class="masthead">
+        <div class="masthead-left">
+          <p class="eyebrow">
+            <span class="eyebrow-line" aria-hidden="true"></span>
+            <span>A curated public utility</span>
+          </p>
+          <h1 class="masthead-title">
+            The best tools<br>on the internet<span class="title-serif"> are free.</span>
+          </h1>
+          <p class="masthead-sub">
+            A hand-picked index of genuinely useful free software, AI tools, hosting, and resources.
+            No fluff, no affiliate noise&mdash;just the good stuff, with the catches disclosed.
+          </p>
+        </div>
+        <div class="masthead-right" aria-label="Directory statistics">
+          <div class="stat-block">
+            <div class="stat-number" id="statTools">26</div>
+            <div class="stat-label">Tools indexed</div>
+          </div>
+          <div class="stat-block">
+            <div class="stat-number" id="statCategories">8</div>
+            <div class="stat-label">Categories</div>
+          </div>
+          <div class="stat-block">
+            <div class="stat-number stat-number-accent">$0</div>
+            <div class="stat-label">To get started</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Navigation Tabs -->
+  <nav class="main-nav" aria-label="Primary">
+    <div class="main-nav-inner">
+      <div class="nav-tabs" role="tablist" aria-label="Directory views">
+        <button class="nav-tab is-active" role="tab" aria-selected="true" aria-controls="view-all" id="tab-all" data-nav="all">
+          <span class="nav-tab-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+          </span>
+          <span>All tools</span>
+          <span class="nav-tab-count" id="navCountAll">26</span>
+        </button>
+        <button class="nav-tab" role="tab" aria-selected="false" aria-controls="view-stacks" id="tab-stacks" data-nav="stacks">
+          <span class="nav-tab-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+          </span>
+          <span>Free stacks</span>
+          <span class="nav-tab-count" id="navCountStacks">3</span>
+        </button>
+        <button class="nav-tab" role="tab" aria-selected="false" aria-controls="view-saved" id="tab-saved" data-nav="saved">
+          <span class="nav-tab-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+          </span>
+          <span>Saved</span>
+          <span class="nav-tab-count" id="navCountSaved">0</span>
+        </button>
+      </div>
+      <div class="nav-meta">
+        <span class="nav-meta-dot" aria-hidden="true"></span>
+        <span id="navMetaText">Updated for 2026</span>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Mobile nav drawer -->
+  <div class="mobile-nav" id="mobileNav" aria-hidden="true">
+    <div class="mobile-nav-inner">
+      <button class="mobile-nav-link" data-nav="all">
+        <span>All tools</span>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      </button>
+      <button class="mobile-nav-link" data-nav="stacks">
+        <span>Free stacks</span>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      </button>
+      <button class="mobile-nav-link" data-nav="saved">
+        <span>Saved vault</span>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      </button>
+      <button class="mobile-nav-link" id="mobileAdminBtn">
+        <span>Admin review</span>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 2l7 3v5c0 5-3 7.5-7 9-4-1.5-7-4-7-9V5l7-3z"/></svg>
+      </button>
+      <button class="mobile-nav-link mobile-nav-link-accent" id="mobileSubmitBtn">
+        <span>Submit a free find</span>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
+    </div>
+  </div>
+  <!-- ==================== VIEW: ALL TOOLS ==================== -->
+  <main class="view is-active" id="view-all" role="tabpanel" aria-labelledby="tab-all">
+    
+    <!-- Sticky Search & Filter Bar -->
+    <section class="filter-bar" aria-label="Search and filters">
+      <div class="filter-bar-inner">
+        <div class="search-row">
+          <div class="search-wrap">
+            <label class="search-label" for="searchInput">
+              <svg class="search-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>
+              </svg>
+              <span class="sr-only">Search tools</span>
+            </label>
+            <input 
+              type="search" 
+              id="searchInput" 
+              class="search-input" 
+              placeholder="Search tools, use cases, tags... (e.g. 'image generator', 'hosting')" 
+              autocomplete="off"
+              spellcheck="false"
+            >
+            <div class="search-right">
+              <kbd class="search-kbd" id="searchKbd" aria-hidden="true">/</kbd>
+              <button class="search-clear" id="searchClear" aria-label="Clear search" type="button">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <path d="M18 6L6 18M6 6l12 12"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="sort-wrap">
+            <label class="sort-label" for="sortSelect">Sort</label>
+            <div class="select-shell">
+              <select id="sortSelect" class="sort-select">
+                <option value="recommended">Recommended</option>
+                <option value="popular">Most upvoted</option>
+                <option value="name">Name A–Z</option>
+                <option value="newest">Newest added</option>
+              </select>
+              <svg class="select-caret" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+            </div>
+          </div>
+        </div>
+
+        <div class="filter-row">
+          <div class="category-pills" id="categoryPills" aria-label="Filter by category">
+            <button class="pill is-active" data-category="all">
+              <span class="pill-dot" aria-hidden="true"></span>
+              <span>All</span>
+            </button>
+            <button class="pill" data-category="AI & Voice/Image">
+              <span class="pill-dot" aria-hidden="true"></span>
+              <span>AI & Voice/Image</span>
+            </button>
+            <button class="pill" data-category="Web & Hosting">
+              <span class="pill-dot" aria-hidden="true"></span>
+              <span>Web & Hosting</span>
+            </button>
+            <button class="pill" data-category="Coding & APIs">
+              <span class="pill-dot" aria-hidden="true"></span>
+              <span>Coding & APIs</span>
+            </button>
+            <button class="pill" data-category="Design & 3D">
+              <span class="pill-dot" aria-hidden="true"></span>
+              <span>Design & 3D</span>
+            </button>
+            <button class="pill" data-category="Media & Editing">
+              <span class="pill-dot" aria-hidden="true"></span>
+              <span>Media & Editing</span>
+            </button>
+            <button class="pill" data-category="Learning & Student Perks">
+              <span class="pill-dot" aria-hidden="true"></span>
+              <span>Learning & Student Perks</span>
+            </button>
+            <button class="pill" data-category="Privacy & Utilities">
+              <span class="pill-dot" aria-hidden="true"></span>
+              <span>Privacy & Utilities</span>
+            </button>
+            <button class="pill" data-category="Apps & Games">
+              <span class="pill-dot" aria-hidden="true"></span>
+              <span>Apps & Games</span>
+            </button>
+          </div>
+
+          <div class="toggle-filters" aria-label="Quick filters">
+            <label class="toggle-filter" title="Show only tools that are 100% free forever">
+              <input type="checkbox" id="filterFreeForever" class="toggle-input">
+              <span class="toggle-ui" aria-hidden="true">
+                <span class="toggle-knob"></span>
+              </span>
+              <span class="toggle-text">
+                <span class="toggle-text-main">100% Free</span>
+                <span class="toggle-text-sub">Forever</span>
+              </span>
+            </label>
+            <label class="toggle-filter" title="Show only tools that don't require a credit card">
+              <input type="checkbox" id="filterNoCC" class="toggle-input">
+              <span class="toggle-ui" aria-hidden="true">
+                <span class="toggle-knob"></span>
+              </span>
+              <span class="toggle-text">
+                <span class="toggle-text-main">No CC</span>
+                <span class="toggle-text-sub">Required</span>
+              </span>
+            </label>
+            <label class="toggle-filter" title="Show only open source tools">
+              <input type="checkbox" id="filterOSS" class="toggle-input">
+              <span class="toggle-ui" aria-hidden="true">
+                <span class="toggle-knob"></span>
+              </span>
+              <span class="toggle-text">
+                <span class="toggle-text-main">Open</span>
+                <span class="toggle-text-sub">Source</span>
+              </span>
+            </label>
+          </div>
+        </div>
+
+        <div class="filter-meta-row">
+          <div class="results-meta">
+            <span class="results-count"><span id="resultsCount">26</span> tools</span>
+            <span class="results-divider" aria-hidden="true">/</span>
+            <span class="results-hint" id="resultsHint">Showing all free tools</span>
+          </div>
+          <button class="btn-text" id="clearFiltersBtn" type="button">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M7 6l1 13h8l1-13"/></svg>
+            <span>Clear filters</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tool Grid -->
+    <section class="catalog-section" aria-label="Tool directory">
+      <div class="catalog-inner">
+        <div class="spotlight-banner" id="appsSpotlight">
+          <div class="spotlight-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          </div>
+          <div class="spotlight-body">
+            <p class="spotlight-title">Free Apps & Games — legal sources only</p>
+            <p class="spotlight-text">Find genuinely free, useful apps and legal free-to-play/open-source games. We don’t list pirated software, cracks, or torrent downloads — only safe, legitimate sources.</p>
+          </div>
+          <button class="btn-ghost spotlight-btn" id="spotlightAppsBtn" type="button" data-category-jump="Apps & Games">Browse Apps & Games</button>
+        </div>
+
+        <div class="tool-grid" id="toolGrid">
+          <!-- Cards rendered by JS -->
+        </div>
+
+        <!-- Empty state -->
+        <div class="empty-state" id="emptyState" aria-live="polite">
+          <div class="empty-icon" aria-hidden="true">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2">
+              <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>
+              <path d="M8 11h6"/>
+            </svg>
+          </div>
+          <h3 class="empty-title">No tools match that combo</h3>
+          <p class="empty-text">Try a different search, loosen a toggle, or clear your filters to see the full index.</p>
+          <button class="btn-primary" id="emptyClearBtn" type="button">Clear all filters</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== VIEW: FREE STACKS ==================== -->
+  <main class="view" id="view-stacks" role="tabpanel" aria-labelledby="tab-stacks">
+    <section class="stacks-section">
+      <div class="stacks-inner">
+        <div class="section-head">
+          <div class="section-head-left">
+            <p class="eyebrow">
+              <span class="eyebrow-line" aria-hidden="true"></span>
+              <span>Curated combinations</span>
+            </p>
+            <h2 class="section-title">Free stacks that <span class="title-serif">actually ship.</span></h2>
+            <p class="section-sub">Ready-made $0 toolkits. Each stack shows how real free tools fit together so you can go from idea to launch without opening your wallet.</p>
+          </div>
+          <div class="section-head-right">
+            <div class="stacks-total-badge">
+              <span class="stacks-total-number">3</span>
+              <span class="stacks-total-label">curated stacks</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="stacks-grid" id="stacksGrid">
+          <!-- Stack cards rendered by JS -->
+        </div>
+
+        <div class="stacks-note">
+          <div class="stacks-note-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+          </div>
+          <div class="stacks-note-body">
+            <p class="stacks-note-title">A note on "free"</p>
+            <p class="stacks-note-text">Free tiers change. We label the catch on every tool so you know the real limit before you build on it. When a tool is "free forever," it means the core offering has no forced expiry.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== VIEW: SAVED ==================== -->
+  <main class="view" id="view-saved" role="tabpanel" aria-labelledby="tab-saved">
+    <section class="saved-section">
+      <div class="saved-inner">
+        <div class="section-head section-head-saved">
+          <div class="section-head-left">
+            <p class="eyebrow">
+              <span class="eyebrow-line" aria-hidden="true"></span>
+              <span>Your personal vault</span>
+            </p>
+            <h2 class="section-title">Saved <span class="title-serif">for later.</span></h2>
+            <p class="section-sub">Tools you've bookmarked live here, stored locally in your browser. No account, no tracking, no nonsense.</p>
+          </div>
+          <div class="section-head-right">
+            <button class="btn-ghost-danger" id="clearSavedBtn" type="button">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M7 6l1 13h8l1-13"/></svg>
+              <span>Clear saved</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="saved-toolbar">
+          <div class="saved-toolbar-left">
+            <span class="saved-toolbar-count"><span id="savedCountLabel">0</span> saved tools</span>
+          </div>
+          <div class="saved-toolbar-right">
+            <p class="saved-storage-note">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 1 1 8 0v4"/></svg>
+              <span>Stored in this browser</span>
+            </p>
+          </div>
+        </div>
+
+        <div class="tool-grid" id="savedGrid">
+          <!-- Saved cards rendered by JS -->
+        </div>
+
+        <div class="saved-empty" id="savedEmpty">
+          <div class="saved-empty-illustration" aria-hidden="true">
+            <svg width="72" height="72" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1">
+              <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
+              <path d="M9 9h6M12 6v6" stroke-width="1.2"/>
+            </svg>
+          </div>
+          <h3 class="empty-title">Your vault is empty</h3>
+          <p class="empty-text">Bookmark tools you want to keep handy. They'll show up here so you can build your own free toolkit.</p>
+          <button class="btn-primary" id="savedBrowseBtn" type="button" data-nav="all">Browse the index</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== TOOL DETAIL DRAWER ==================== -->
+  <div class="drawer-overlay" id="drawerOverlay" aria-hidden="true">
+    <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
+      <div class="drawer-header">
+        <div class="drawer-header-left">
+          <span class="drawer-label">Tool details</span>
+        </div>
+        <div class="drawer-header-right">
+          <button class="icon-btn" id="drawerBookmarkBtn" aria-label="Bookmark this tool" type="button">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
+            </svg>
+          </button>
+          <button class="icon-btn" id="drawerCloseBtn" aria-label="Close details" type="button">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path d="M18 6L6 18M6 6l12 12"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="drawer-body" id="drawerBody">
+        <!-- Rendered by JS -->
+      </div>
+
+      <div class="drawer-footer" id="drawerFooter">
+        <!-- Rendered by JS -->
+      </div>
+    </aside>
+  </div>
+
+  <!-- ==================== SUBMIT MODAL ==================== -->
+  <div class="modal-overlay" id="submitOverlay" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="submitModalTitle">
+      <div class="modal-header">
+        <div>
+          <p class="eyebrow eyebrow-sm">
+            <span class="eyebrow-line" aria-hidden="true"></span>
+            <span>Community index</span>
+          </p>
+          <h2 class="modal-title" id="submitModalTitle">Submit a free find</h2>
+          <p class="modal-sub">Know a genuinely great free tool? Add it to the index. We'll show it live right away.</p>
+        </div>
+        <button class="icon-btn" id="submitCloseBtn" aria-label="Close submit form" type="button">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M18 6L6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <form class="submit-form" id="submitForm" novalidate>
+        <div class="form-grid">
+          <div class="field">
+            <label class="field-label" for="submitName">Tool name <span class="req">*</span></label>
+            <input type="text" id="submitName" class="field-input" placeholder="e.g. Obsidian" required maxlength="40">
+            <p class="field-error" id="err-name" aria-live="polite"></p>
+          </div>
+          <div class="field">
+            <label class="field-label" for="submitUrl">Website URL <span class="req">*</span></label>
+            <input type="url" id="submitUrl" class="field-input" placeholder="https://..." required>
+            <p class="field-error" id="err-url" aria-live="polite"></p>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="submitSummary">One-line summary <span class="req">*</span></label>
+          <input type="text" id="submitSummary" class="field-input" placeholder="What does it do, and why is it great?" required maxlength="110">
+          <p class="field-error" id="err-summary" aria-live="polite"></p>
+        </div>
+
+        <div class="form-grid">
+          <div class="field">
+            <label class="field-label" for="submitCategory">Category <span class="req">*</span></label>
+            <div class="select-shell select-shell-full">
+              <select id="submitCategory" class="field-input field-select" required>
+                <option value="">Select a category...</option>
+                <option value="AI & Voice/Image">AI & Voice/Image</option>
+                <option value="Web & Hosting">Web & Hosting</option>
+                <option value="Coding & APIs">Coding & APIs</option>
+                <option value="Design & 3D">Design & 3D</option>
+                <option value="Media & Editing">Media & Editing</option>
+                <option value="Learning & Student Perks">Learning & Student Perks</option>
+                <option value="Privacy & Utilities">Privacy & Utilities</option>
+                <option value="Apps & Games">Apps & Games</option>
+              </select>
+              <svg class="select-caret" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+            </div>
+            <p class="field-error" id="err-category" aria-live="polite"></p>
+          </div>
+          <div class="field">
+            <label class="field-label" for="submitTier">Free tier type <span class="req">*</span></label>
+            <div class="select-shell select-shell-full">
+              <select id="submitTier" class="field-input field-select" required>
+                <option value="">Select type...</option>
+                <option value="100% Free">100% Free</option>
+                <option value="Free Tier">Free Tier</option>
+                <option value="Freemium">Freemium</option>
+              </select>
+              <svg class="select-caret" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+            </div>
+            <p class="field-error" id="err-tier" aria-live="polite"></p>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="submitCatch">The catch / limit <span class="req">*</span></label>
+          <input type="text" id="submitCatch" class="field-input" placeholder="e.g. 500MB storage, or 'No limits'" required maxlength="60">
+          <p class="field-hint">Be honest. The catch is the most useful part of the listing.</p>
+          <p class="field-error" id="err-catch" aria-live="polite"></p>
+        </div>
+
+        <div class="field">
+          <span class="field-label">Qualities</span>
+          <div class="check-row">
+            <label class="check-pill">
+              <input type="checkbox" id="submitNoCC">
+              <span class="check-pill-ui">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>
+              </span>
+              <span class="check-pill-text">No credit card required</span>
+            </label>
+            <label class="check-pill">
+              <input type="checkbox" id="submitOSS">
+              <span class="check-pill-ui">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>
+              </span>
+              <span class="check-pill-text">Open source</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="form-footer">
+          <p class="form-footer-note">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 2l7 3v5c0 5-3 7.5-7 9-4-1.5-7-4-7-9V5l7-3z"/><path d="M9 12l2 2 4-5"/></svg>
+            <span>Submissions go to admin/AI review before publishing. Pirated or torrent links are not allowed.</span>
+          </p>
+          <div class="form-footer-actions">
+            <button type="button" class="btn-ghost" id="submitCancelBtn">Cancel</button>
+            <button type="submit" class="btn-primary">
+              <span>Add to index</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== ADMIN LOGIN MODAL ==================== -->
+  <div class="modal-overlay" id="adminLoginOverlay" aria-hidden="true">
+    <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="adminLoginTitle">
+      <div class="modal-header">
+        <div>
+          <p class="eyebrow eyebrow-sm">
+            <span class="eyebrow-line" aria-hidden="true"></span>
+            <span>Team access</span>
+          </p>
+          <h2 class="modal-title modal-title-sm" id="adminLoginTitle">Admin sign in</h2>
+          <p class="modal-sub">Review pending submissions and publish them to the index. (Demo local admin for this static app.)</p>
+        </div>
+        <button class="icon-btn" id="adminLoginCloseBtn" aria-label="Close admin sign in" type="button">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M18 6L6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <form class="submit-form" id="adminLoginForm" novalidate>
+        <div class="field">
+          <label class="field-label" for="adminUser">Username</label>
+          <input type="text" id="adminUser" class="field-input" placeholder="admin" autocomplete="username">
+        </div>
+        <div class="field">
+          <label class="field-label" for="adminPass">Password</label>
+          <input type="password" id="adminPass" class="field-input" placeholder="Enter password" autocomplete="current-password">
+          <p class="field-error" id="err-admin-login" aria-live="polite"></p>
+          <p class="field-hint">Demo credentials: <strong>admin</strong> / <strong>zerocost2026</strong></p>
+        </div>
+        <div class="form-footer">
+          <p class="form-footer-note">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 2l7 3v5c0 5-3 7.5-7 9-4-1.5-7-4-7-9V5l7-3z"/></svg>
+            <span>Local demo auth. Connect a real backend for production.</span>
+          </p>
+          <div class="form-footer-actions">
+            <button type="button" class="btn-ghost" id="adminLoginCancelBtn">Cancel</button>
+            <button type="submit" class="btn-primary">Sign in</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== ADMIN PANEL MODAL ==================== -->
+  <div class="modal-overlay" id="adminPanelOverlay" aria-hidden="true">
+    <div class="modal modal-admin" role="dialog" aria-modal="true" aria-labelledby="adminPanelTitle">
+      <div class="modal-header admin-panel-head">
+        <div>
+          <p class="eyebrow eyebrow-sm">
+            <span class="eyebrow-line" aria-hidden="true"></span>
+            <span>Admin console</span>
+          </p>
+          <h2 class="modal-title" id="adminPanelTitle">Run the index</h2>
+          <p class="modal-sub">Approve submissions, publish tools directly, edit any listing, feature entries, export data, and tune the site.</p>
+        </div>
+        <div class="admin-panel-header-actions">
+          <button class="btn-ghost admin-add-tool-btn" id="adminAddToolBtn" type="button">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            <span>Add tool</span>
+          </button>
+          <button class="btn-ghost" id="adminLogoutBtn" type="button">Sign out</button>
+          <button class="icon-btn" id="adminPanelCloseBtn" aria-label="Close admin panel" type="button">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path d="M18 6L6 18M6 6l12 12"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div class="admin-tabs" role="tablist" aria-label="Admin sections">
+        <button class="admin-tab is-active" role="tab" data-admin-tab="queue" aria-selected="true">Queue <span class="admin-tab-count" id="adminTabQueueCount">0</span></button>
+        <button class="admin-tab" role="tab" data-admin-tab="listings" aria-selected="false">Listings</button>
+        <button class="admin-tab" role="tab" data-admin-tab="activity" aria-selected="false">Activity</button>
+        <button class="admin-tab" role="tab" data-admin-tab="settings" aria-selected="false">Settings</button>
+      </div>
+      <div class="admin-panel-body" id="adminPanelBody">
+        <!-- Rendered by JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== ADMIN TOOL FORM MODAL ==================== -->
+  <div class="modal-overlay" id="adminFormOverlay" aria-hidden="true">
+    <div class="modal modal-lg" role="dialog" aria-modal="true" aria-labelledby="adminFormTitle">
+      <div class="modal-header">
+        <div>
+          <p class="eyebrow eyebrow-sm">
+            <span class="eyebrow-line" aria-hidden="true"></span>
+            <span>Admin editor</span>
+          </p>
+          <h2 class="modal-title" id="adminFormTitle">Add a tool</h2>
+        </div>
+        <button class="icon-btn" id="adminFormCloseBtn" aria-label="Close editor" type="button">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M18 6L6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <div class="admin-form-body" id="adminFormBody">
+        <!-- Rendered by JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== GENERIC CONFIRM MODAL ==================== -->
+  <div class="modal-overlay" id="confirmOverlay" aria-hidden="true">
+    <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title modal-title-sm" id="confirmTitle">Clear saved tools?</h2>
+          <p class="modal-sub" id="confirmMessage">This will remove all bookmarks from your local vault. The tools themselves will still be in the index.</p>
+        </div>
+      </div>
+      <div class="confirm-actions">
+        <button type="button" class="btn-ghost" id="confirmCancelBtn">Cancel</button>
+        <button type="button" class="btn-danger" id="confirmOkBtn">Clear saved</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast container -->
+  <div class="toast-wrap" id="toastWrap" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <div class="footer-logo">
+          <span class="brand-mark brand-mark-sm" aria-hidden="true">
+            <svg width="26" height="26" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="1" y="1" width="30" height="30" rx="2" stroke="currentColor" stroke-width="2"/>
+              <path d="M10 10H22L10 22H22" stroke="currentColor" stroke-width="2.2" stroke-linecap="square"/>
+              <circle cx="22.5" cy="9.5" r="2.5" fill="var(--lime)"/>
+            </svg>
+          </span>
+          <span class="footer-wordmark">ZeroCost</span>
+        </div>
+        <p class="footer-tagline">A curated index of the free internet.<br>Built to help you make more with less.</p>
+      </div>
+      <div class="footer-cols">
+        <div class="footer-col">
+          <p class="footer-heading">Directory</p>
+          <button class="footer-link" data-nav="all">All tools</button>
+          <button class="footer-link" data-nav="stacks">Free stacks</button>
+          <button class="footer-link" data-nav="saved">Saved vault</button>
+        </div>
+        <div class="footer-col">
+          <p class="footer-heading">Contribute</p>
+          <button class="footer-link" id="footerSubmitBtn">Submit a free find</button>
+          <button class="footer-link" id="footerTopBtn">Back to top</button>
+        </div>
+        <div class="footer-col">
+          <p class="footer-heading">The philosophy</p>
+          <p class="footer-note">Great tools shouldn't require a credit card to try. This index favors honest free tiers, open source, and real utility.</p>
+        </div>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <div class="footer-bottom-inner">
+        <p class="footer-copy">&copy; 2026 ZeroCost. A public utility index.</p>
+        <p class="footer-copy-right">
+          <span class="footer-made">Made with <span class="footer-heart" aria-label="care">&#9825;</span> and $0</span>
+        </p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
