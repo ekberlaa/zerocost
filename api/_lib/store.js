@@ -11,6 +11,7 @@ async function getBlob() {
 const BLOB_NAME = 'zerocost-data.json';
 const TMP_FILE = '/tmp/zerocost-data.json';
 const LOCAL_FILE = process.env.DATA_FILE || path.join(process.cwd(), '.data', 'zerocost-data.json');
+const DB_FILE = process.env.DB_FILE || (process.env.DATA_FILE ? process.env.DATA_FILE.replace(/\.json$/,'') + '.db' : path.join(process.cwd(), '.data', 'zerocost.db'));
 
 const DEFAULT_DATA = {
   customTools: [],
@@ -28,9 +29,54 @@ const DEFAULT_DATA = {
 };
 
 let memoryData = null;
+let _sql = null;
+let _sqlTried = false;
 
 function hasBlob() {
   return !!process.env.BLOB_READ_WRITE_TOKEN;
+}
+
+async function getSqlite() {
+  if (_sqlTried) return _sql;
+  _sqlTried = true;
+  try {
+    const mod = await import('node:sqlite');
+    const DatabaseSync = mod.DatabaseSync;
+    if (!DatabaseSync) { _sql = null; return null; }
+    await mkdir(path.dirname(DB_FILE), { recursive: true });
+    const db = new DatabaseSync(DB_FILE);
+    db.exec(`CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TEXT NOT NULL)`);
+    _sql = db;
+    return _sql;
+  } catch {
+    _sql = null;
+    return null;
+  }
+}
+
+async function readFromSqlite() {
+  const db = await getSqlite();
+  if (!db) return null;
+  try {
+    const row = db.prepare('SELECT value FROM kv WHERE key = ?').get('site_data');
+    if (!row || !row.value) return null;
+    return JSON.parse(row.value);
+  } catch {
+    return null;
+  }
+}
+
+async function writeToSqlite(clean) {
+  const db = await getSqlite();
+  if (!db) return false;
+  try {
+    db.prepare(`INSERT INTO kv(key, value, updated_at) VALUES(?, ?, ?)
+      ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at`)
+      .run('site_data', JSON.stringify(clean), new Date().toISOString());
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export async function readData() {
@@ -47,6 +93,13 @@ export async function readData() {
     } catch (e) {
       return { ...DEFAULT_DATA, _storage: 'blob', _error: String(e.message || e) };
     }
+  }
+
+  // Real DB (SQLite on persistent disk) when available
+  const sqlData = await readFromSqlite();
+  if (sqlData) {
+    memoryData = { ...DEFAULT_DATA, ...sqlData };
+    return { ...memoryData, _storage: 'sqlite' };
   }
 
   // Fallback: local file (persistent on normal Node hosts), then /tmp, then memory.
@@ -80,6 +133,11 @@ export async function writeData(data) {
   }
 
   memoryData = clean;
+
+  // Prefer real SQLite DB on persistent disk
+  const wroteSql = await writeToSqlite(clean);
+  if (wroteSql) return clean;
+
   // Try persistent local file first (works on ITC-HOST/normal Node), then /tmp.
   try {
     await mkdir(path.dirname(LOCAL_FILE), { recursive: true });
@@ -94,45 +152,37 @@ export async function writeData(data) {
   return clean;
 }
 
-export function json(res, status, body) {
-  res.status(status).setHeader('Content-Type', 'application/json; charset=utf-8');
-  res.setHeader('Cache-Control', 'no-store');
-  res.end(JSON.stringify(body));
+export function getAdminPassword() {
+  return process.env.ADMIN_PASSWORD || process.env.ADMIN_PASS || 'zerocost2026';
 }
 
-export function getAdminPassword() {
-  return process.env.ADMIN_PASSWORD || 'zerocost2026';
+export function getTokenSecret() {
+  return process.env.ADMIN_TOKEN_SECRET || getAdminPassword() || 'zerocost-secret';
 }
 
 export function makeToken(password) {
-  // simple signed-ish token for demo; for production use a real secret
-  const secret = process.env.ADMIN_TOKEN_SECRET || getAdminPassword();
-  const payload = Buffer.from(JSON.stringify({ role: 'admin', ts: Date.now() })).toString('base64url');
-  const sig = Buffer.from(secret + '.' + payload).toString('base64url').slice(0, 48);
+  const payload = Buffer.from(JSON.stringify({ t: Date.now(), p: password.slice(0, 3) })).toString('base64url');
+  const sig = Buffer.from(getTokenSecret() + '|' + payload).toString('base64url').slice(0, 32);
   return payload + '.' + sig;
 }
 
-export function verifyToken(req) {
-  const header = req.headers.authorization || '';
-  const token = header.startsWith('Bearer ') ? header.slice(7) : (req.query?.token || '');
-  if (!token) return false;
+export function verifyToken(token) {
+  if (!token || typeof token !== 'string' || !token.includes('.')) return false;
   const [payload, sig] = token.split('.');
-  if (!payload || !sig) return false;
-  const secret = process.env.ADMIN_TOKEN_SECRET || getAdminPassword();
-  const expected = Buffer.from(secret + '.' + payload).toString('base64url').slice(0, 48);
-  if (sig !== expected) return false;
-  try {
-    const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
-    return data && data.role === 'admin';
-  } catch {
-    return false;
-  }
+  const expected = Buffer.from(getTokenSecret() + '|' + payload).toString('base64url').slice(0, 32);
+  return sig === expected;
 }
 
 export function requireAdmin(req, res) {
-  if (!verifyToken(req)) {
-    json(res, 401, { ok: false, error: 'Unauthorized' });
+  const header = req.headers.authorization || '';
+  const token = header.startsWith('Bearer ') ? header.slice(7) : '';
+  if (!verifyToken(token)) {
+    res.status(401).json({ ok: false, error: 'Unauthorized' });
     return false;
   }
   return true;
+}
+
+export function json(res, status, payload) {
+  res.status(status).json(payload);
 }
