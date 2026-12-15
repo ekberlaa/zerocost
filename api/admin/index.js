@@ -60,7 +60,8 @@ export default async function handler(req, res) {
     const password = String(body.password || '');
     const username = String(body.username || '').trim();
     const expectedUser = getAdminUsername();
-    const userOk = username.toLowerCase() === expectedUser.toLowerCase();
+    // accept empty username as default admin for convenience/backward compat
+    const userOk = (username || 'admin').toLowerCase() === expectedUser.toLowerCase();
     if (password && password === getAdminPassword() && userOk) {
       return json(res, 200, { ok: true, token: makeToken(password), user: expectedUser });
     }
