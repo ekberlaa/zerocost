@@ -622,13 +622,13 @@
       <form class="submit-form" id="adminLoginForm" novalidate>
         <div class="field">
           <label class="field-label" for="adminUser">Username</label>
-          <input type="text" id="adminUser" class="field-input" placeholder="admin" autocomplete="username">
+          <input type="text" id="adminUser" class="field-input" placeholder="admin" autocomplete="username" required>
         </div>
         <div class="field">
           <label class="field-label" for="adminPass">Password</label>
-          <input type="password" id="adminPass" class="field-input" placeholder="Enter password" autocomplete="current-password">
+          <input type="password" id="adminPass" class="field-input" placeholder="Enter password" autocomplete="current-password" required>
           <p class="field-error" id="err-admin-login" aria-live="polite"></p>
-          <p class="field-hint">Demo credentials: <strong>admin</strong> / <strong>zerocost2026</strong></p>
+          <p class="field-hint">Set by site owner via ITC-HOST/Vercel env vars: <strong>ADMIN_USERNAME</strong> and <strong>ADMIN_PASSWORD</strong>.</p>
         </div>
         <div class="form-footer">
           <p class="form-footer-note">

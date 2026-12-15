@@ -1,4 +1,4 @@
-import { readData, writeData, json, getAdminPassword, makeToken, requireAdmin } from '../_lib/store.js';
+import { readData, writeData, json, getAdminPassword, getAdminUsername, makeToken, requireAdmin } from '../_lib/store.js';
 
 function clean(str, max) { return String(str || '').trim().slice(0, max); }
 function isValidUrl(url) { try { const u = new URL(url); return u.protocol === 'http:' || u.protocol === 'https:'; } catch { return false; } }
@@ -58,10 +58,11 @@ export default async function handler(req, res) {
   if (req.method === 'POST' && action === 'login') {
     const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
     const password = String(body.password || '');
-    const username = String(body.username || '');
-    // username is informational; password is the real secret
-    if (password && password === getAdminPassword()) {
-      return json(res, 200, { ok: true, token: makeToken(password), user: username || 'admin' });
+    const username = String(body.username || '').trim();
+    const expectedUser = getAdminUsername();
+    const userOk = username.toLowerCase() === expectedUser.toLowerCase();
+    if (password && password === getAdminPassword() && userOk) {
+      return json(res, 200, { ok: true, token: makeToken(password), user: expectedUser });
     }
     return json(res, 401, { ok: false, error: 'Incorrect username or password.' });
   }

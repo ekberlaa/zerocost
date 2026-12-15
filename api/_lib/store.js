@@ -156,6 +156,10 @@ export function getAdminPassword() {
   return process.env.ADMIN_PASSWORD || process.env.ADMIN_PASS || 'zerocost2026';
 }
 
+export function getAdminUsername() {
+  return String(process.env.ADMIN_USERNAME || process.env.ADMIN_USER || 'admin').trim() || 'admin';
+}
+
 export function getTokenSecret() {
   return process.env.ADMIN_TOKEN_SECRET || getAdminPassword() || 'zerocost-secret';
 }
