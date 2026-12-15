@@ -3605,6 +3605,28 @@ html[data-theme="dark"] .toggle-pill.is-active .toggle-indicator { background: #
 html[data-theme="dark"] .toggle-pill.is-active .toggle-indicator::after { background: #141414; }
 html[data-theme="dark"] .sort-select { color: var(--ink); background-color: #1E201D; border-color: #3A3C38; }
 html[data-theme="dark"] .sort-select option { background: #1E201D; color: var(--ink); }
+html[data-theme="dark"] .pill.is-active { background: #2A2C28; color: #F2F1EC; border-color: #6A6D66; }
+html[data-theme="dark"] .pill[data-category="All"].is-active { background: #C8F542; color: #141414; border-color: #C8F542; }
+html[data-theme="dark"] .pill[data-category="Coding & APIs"].is-active { background: #2A2A22; border-color: #6A6540; color: #F0EBCF; }
+html[data-theme="dark"] .pill[data-category="Design & 3D"].is-active { background: #332625; border-color: #6A4A46; color: #FFD9D4; }
+html[data-theme="dark"] .tool-card { background: #1C1E1B; }
+html[data-theme="dark"] .stack-card { background: #1C1E1B; }
+html[data-theme="dark"] .admin-card,
+html[data-theme="dark"] .review-card,
+html[data-theme="dark"] .admin-listing-row,
+html[data-theme="dark"] .admin-log-row { background: #1D1F1C; border-color: #2E302C; color: var(--ink); }
+html[data-theme="dark"] .admin-section-title,
+html[data-theme="dark"] .admin-listing-name,
+html[data-theme="dark"] .review-tool-name { color: var(--ink); }
+html[data-theme="dark"] .admin-listing-meta,
+html[data-theme="dark"] .admin-log-row,
+html[data-theme="dark"] .review-tool-summary,
+html[data-theme="dark"] .review-tool-meta { color: var(--ink-muted); }
+html[data-theme="dark"] .admin-form-shell { background: #1A1C19; border-color: #2E302C; }
+html[data-theme="dark"] .ai-check { background: #1E201D; }
+html[data-theme="dark"] .mobile-menu-btn span { background: var(--ink); }
+html[data-theme="dark"] .drawer-close-btn,
+html[data-theme="dark"] .icon-btn { color: var(--ink); }
 html[data-theme="dark"] .category-pill.is-active { background: #C8F542; color: #141414; border-color: #C8F542; }
 html[data-theme="dark"] .category-pill { border-color: #3A3C38; }
 html[data-theme="dark"] .category-pill:hover { border-color: #5A5D57; background: #232522; }
